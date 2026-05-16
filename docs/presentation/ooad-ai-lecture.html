@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elevating the Abstraction — OOAD in the Age of AI-Assisted Coding</title>
+<!-- Terminal Mono preset: dark, monospace, green/cyan accents, developer-native -->
+<!-- surf unavailable, using CSS gradient fallback -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-body: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --bg: #0a0e14;
+    --surface: #12161e;
+    --surface2: #1a1f2a;
+    --surface-elevated: #222836;
+    --border: rgba(80, 250, 123, 0.06);
+    --border-bright: rgba(80, 250, 123, 0.12);
+    --text: #c8d6e5;
+    --text-dim: #5a6a7a;
+    --accent: #50fa7b;
+    --accent-dim: rgba(80, 250, 123, 0.08);
+    --cyan: #22d3ee;
+    --cyan-dim: rgba(34, 211, 238, 0.08);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251, 191, 36, 0.08);
+    --red: #f87171;
+    --red-dim: rgba(248, 113, 113, 0.08);
+    --code-bg: #060a10;
+    --code-text: #c8d6e5;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface2: #eaecf0;
+      --surface-elevated: #f8f9fa;
+      --border: rgba(0, 80, 40, 0.08);
+      --border-bright: rgba(0, 80, 40, 0.16);
+      --text: #1a2332;
+      --text-dim: #5a6a7a;
+      --accent: #0d7a3e;
+      --accent-dim: rgba(13, 122, 62, 0.08);
+      --cyan: #0891b2;
+      --cyan-dim: rgba(8, 145, 178, 0.08);
+      --amber: #d97706;
+      --amber-dim: rgba(217, 119, 6, 0.08);
+      --red: #dc2626;
+      --red-dim: rgba(220, 38, 38, 0.08);
+      --code-bg: #1a2332;
+      --code-text: #c8d6e5;
+    }
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font-body);
+    color: var(--text);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .deck {
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .slide {
+    height: 100dvh;
+    scroll-snap-align: start;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(40px, 6vh, 80px) clamp(40px, 8vw, 120px);
+    isolation: isolate;
+    opacity: 0;
+    transform: translateY(40px) scale(0.98);
+    transition:
+      opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .slide.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .slide .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .slide.visible .reveal { opacity: 1; transform: none; }
+  .slide.visible .reveal:nth-child(1) { transition-delay: 0.1s; }
+  .slide.visible .reveal:nth-child(2) { transition-delay: 0.2s; }
+  .slide.visible .reveal:nth-child(3) { transition-delay: 0.3s; }
+  .slide.visible .reveal:nth-child(4) { transition-delay: 0.4s; }
+  .slide.visible .reveal:nth-child(5) { transition-delay: 0.5s; }
+  .slide.visible .reveal:nth-child(6) { transition-delay: 0.6s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .slide .reveal {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* NAV CHROME */
+  .deck-progress {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: var(--accent); z-index: 100;
+    transition: width 0.3s ease; pointer-events: none;
+  }
+
+  .deck-dots {
+    position: fixed; right: clamp(12px, 2vw, 24px); top: 50%;
+    transform: translateY(-50%); display: flex; flex-direction: column;
+    gap: 6px; z-index: 100; padding: 6px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent 30%);
+    border-radius: 20px;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+
+  .deck-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-dim); opacity: 0.3; border: none; padding: 0;
+    cursor: pointer; transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .deck-dot:hover { opacity: 0.6; }
+  .deck-dot.active { opacity: 1; transform: scale(1.5); background: var(--accent); }
+
+  .deck-counter {
+    position: fixed; bottom: clamp(12px, 2vh, 24px); right: clamp(12px, 2vw, 24px);
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+    z-index: 100; font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+
+  .deck-hints {
+    position: fixed; bottom: clamp(12px, 2vh, 24px); left: 50%;
+    transform: translateX(-50%); font-family: var(--font-mono);
+    font-size: 10px; color: var(--text-dim); opacity: 0.6; z-index: 100;
+    transition: opacity 0.5s ease; white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  .deck-hints.faded { opacity: 0; pointer-events: none; }
+
+  /* SHARED ELEMENTS */
+  .slide__display {
+    font-size: clamp(42px, 8vw, 96px);
+    font-weight: 400;
+    letter-spacing: -2px;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  .slide__heading {
+    font-size: clamp(24px, 4vw, 42px);
+    font-weight: 500;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .slide__body {
+    font-size: clamp(14px, 1.8vw, 20px);
+    line-height: 1.7;
+    color: var(--text-dim);
+    text-wrap: pretty;
+  }
+
+  .slide__subtitle {
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 1.3vw, 16px);
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .slide__label {
+    font-family: var(--font-mono);
+    font-size: clamp(10px, 1.1vw, 12px);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .slide__decor {
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* TITLE */
+  .slide--title {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background-image:
+      radial-gradient(circle, var(--border) 1px, transparent 1px),
+      radial-gradient(ellipse at 50% 30%, var(--accent-dim) 0%, transparent 50%);
+    background-size: 32px 32px, 100% 100%;
+  }
+
+  .slide--title .slide__display { color: var(--accent); }
+
+  /* DIVIDER */
+  .slide--divider { justify-content: center; }
+
+  .slide--divider .slide__number {
+    font-size: clamp(100px, 22vw, 240px);
+    font-weight: 200;
+    line-height: 0.85;
+    opacity: 0.04;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -55%);
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+
+  /* CONTENT */
+  .slide--content .slide__inner {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: clamp(24px, 4vw, 60px);
+    align-items: center;
+    width: 100%;
+  }
+
+  .slide__bullets {
+    list-style: none;
+    padding: 0;
+  }
+
+  .slide__bullets li {
+    padding: 8px 0 8px 20px;
+    position: relative;
+    font-size: clamp(13px, 1.6vw, 18px);
+    line-height: 1.6;
+    color: var(--text-dim);
+  }
+
+  .slide__bullets li::before {
+    content: '>';
+    position: absolute;
+    left: 0; top: 8px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .slide__bullets li strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .slide__aside {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+  }
+
+  /* SPLIT */
+  .slide--split { padding: 0; }
+
+  .slide--split .slide__panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 100%;
+  }
+
+  .slide--split .slide__panel {
+    padding: clamp(40px, 6vh, 80px) clamp(32px, 4vw, 60px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .slide--split .slide__panel--primary { background: var(--surface); }
+  .slide--split .slide__panel--secondary { background: var(--surface2); }
+
+  /* QUOTE */
+  .slide--quote {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: clamp(60px, 10vh, 120px) clamp(60px, 12vw, 180px);
+  }
+
+  .slide__quote-mark {
+    font-size: clamp(60px, 12vw, 140px);
+    line-height: 0.5;
+    opacity: 0.04;
+    font-family: Georgia, serif;
+    pointer-events: none;
+    margin-bottom: -16px;
+    color: var(--accent);
+  }
+
+  .slide--quote blockquote {
+    font-size: clamp(18px, 3vw, 36px);
+    font-weight: 400;
+    line-height: 1.4;
+    font-style: italic;
+  }
+
+  .slide--quote cite {
+    font-family: var(--font-mono);
+    font-size: clamp(10px, 1.2vw, 13px);
+    font-style: normal;
+    margin-top: clamp(16px, 3vh, 32px);
+    display: block;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  /* FULL-BLEED */
+  .slide--bleed {
+    padding: 0;
+    justify-content: flex-end;
+  }
+
+  .slide__bg {
+    position: absolute; inset: 0;
+    background-size: cover; background-position: center;
+    z-index: 0;
+  }
+
+  .slide__bg--gradient {
+    background: linear-gradient(135deg, #0a1a0f 0%, #0a0e14 40%, #0f1a2a 70%, #0a140f 100%);
+  }
+
+  .slide__scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.3) 40%, transparent 100%);
+    z-index: 1;
+  }
+
+  .slide--bleed .slide__content {
+    position: relative; z-index: 2;
+    padding: clamp(40px, 6vh, 80px) clamp(40px, 8vw, 120px);
+    color: #ffffff;
+  }
+  .slide--bleed .slide__heading { color: #ffffff; }
+  .slide--bleed .slide__subtitle { color: rgba(255,255,255,0.6); }
+
+  /* PIPELINE */
+  .pipeline {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    flex: 1;
+    min-height: 0;
+    margin-top: clamp(12px, 2vh, 24px);
+  }
+
+  .pipeline__step {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: clamp(14px, 2.5vh, 28px) clamp(12px, 1.5vw, 22px);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .pipeline__num {
+    font-size: clamp(10px, 1.2vw, 13px);
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .pipeline__name {
+    font-size: clamp(14px, 1.6vw, 20px);
+    font-weight: 700;
+    margin: clamp(4px, 0.8vh, 8px) 0;
+  }
+
+  .pipeline__desc {
+    font-size: clamp(11px, 1.2vw, 14px);
+    color: var(--text-dim);
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  .pipeline__arrow {
+    display: flex;
+    align-items: center;
+    padding: 0 clamp(3px, 0.4vw, 6px);
+    color: var(--accent);
+    flex-shrink: 0;
+    opacity: 0.4;
+  }
+
+  /* LEVEL INDICATOR */
+  .level-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-width: 160px;
+  }
+
+  .level-bar {
+    height: 8px;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+
+  /* INLINE QUOTE */
+  .inline-quote {
+    border-left: 2px solid var(--accent);
+    padding: 12px 16px;
+    margin: 12px 0;
+    font-style: italic;
+    font-size: clamp(12px, 1.4vw, 16px);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .inline-quote cite {
+    display: block;
+    font-style: normal;
+    font-size: clamp(10px, 1vw, 12px);
+    color: var(--text-dim);
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* DANGER CARDS */
+  .danger-num {
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 200;
+    color: var(--red);
+    opacity: 0.3;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  /* Q&A CARDS */
+  .qa-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .qa-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: clamp(12px, 1.3vw, 15px);
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .qa-card strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* RESPONSIVE */
+  @media (max-height: 700px) {
+    .slide { padding: clamp(24px, 4vh, 40px) clamp(32px, 6vw, 80px); }
+    .slide__display { font-size: clamp(32px, 7vw, 64px); }
+    .slide--divider .slide__number { font-size: clamp(80px, 16vw, 160px); }
+  }
+
+  @media (max-height: 600px) {
+    .slide__decor { display: none; }
+    .slide--quote { padding: clamp(32px, 6vh, 60px) clamp(40px, 8vw, 100px); }
+    .slide__quote-mark { display: none; }
+  }
+
+  @media (max-height: 500px) {
+    .slide { padding: clamp(16px, 3vh, 24px) clamp(24px, 5vw, 48px); }
+    .deck-dots { display: none; }
+    .slide__display { font-size: clamp(24px, 6vw, 42px); }
+  }
+
+  @media (max-width: 768px) {
+    .slide--content .slide__inner { grid-template-columns: 1fr; }
+    .slide--content .slide__aside { display: none; }
+    .slide--split .slide__panels { grid-template-columns: 1fr; }
+    .pipeline { flex-direction: column; }
+    .pipeline__arrow { justify-content: center; padding: 4px 0; transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide slide--title">
+    <svg class="slide__decor" style="top:0;left:0;" width="120" height="120" viewBox="0 0 120 120">
+      <line x1="0" y1="0" x2="0" y2="40" stroke="var(--accent)" stroke-width="1" opacity="0.2"/>
+      <line x1="0" y1="0" x2="40" y2="0" stroke="var(--accent)" stroke-width="1" opacity="0.2"/>
+    </svg>
+    <svg class="slide__decor" style="bottom:0;right:0;" width="120" height="120" viewBox="0 0 120 120">
+      <line x1="120" y1="80" x2="120" y2="120" stroke="var(--accent)" stroke-width="1" opacity="0.2"/>
+      <line x1="80" y1="120" x2="120" y2="120" stroke="var(--accent)" stroke-width="1" opacity="0.2"/>
+    </svg>
+    <div class="reveal">
+      <p class="slide__subtitle" style="margin-bottom:clamp(12px,2vh,24px);">ECU CSI2343 &mdash; Guest Lecture</p>
+    </div>
+    <h1 class="slide__display reveal" style="font-size:clamp(32px,6vw,72px);">Elevating the<br>Abstraction</h1>
+    <div class="reveal">
+      <p class="slide__subtitle" style="margin-top:clamp(12px,2vh,24px); color:var(--text-dim);">OOAD in the Age of AI-Assisted Coding</p>
+    </div>
+    <div class="reveal">
+      <p style="margin-top:clamp(24px,4vh,48px); font-size:clamp(10px,1.1vw,13px); color:var(--text-dim);">20 min presentation &middot; 10 min Q&amp;A</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: QUOTE — Dave Farley (The Hook) -->
+  <section class="slide slide--quote" style="background-image:radial-gradient(ellipse at 50% 50%, var(--accent-dim) 0%, transparent 40%);">
+    <div class="slide__quote-mark reveal">&ldquo;</div>
+    <blockquote class="reveal">
+      This change is bigger than the internet, bigger than object orientation, bigger than agile &mdash; all of them put together.
+    </blockquote>
+    <cite class="reveal">&mdash; Dave Farley</cite>
+  </section>
+
+  <!-- SLIDE 3: SPLIT — Traditional vs Modern -->
+  <section class="slide slide--split">
+    <div class="slide__panels">
+      <div class="slide__panel slide__panel--primary" style="background-image:radial-gradient(ellipse at 30% 70%, var(--red-dim) 0%, transparent 50%);">
+        <p class="slide__label reveal" style="color:var(--text-dim);">Yesterday</p>
+        <h2 class="slide__heading reveal" style="font-size:clamp(20px,3vw,32px);">Typing Syntax</h2>
+        <ul class="slide__bullets" style="margin-top:16px;">
+          <li class="reveal">Memorizing language APIs</li>
+          <li class="reveal">Writing boilerplate by hand</li>
+          <li class="reveal">Value = lines of code produced</li>
+          <li class="reveal">Craft measured in keystrokes</li>
+        </ul>
+      </div>
+      <div class="slide__panel slide__panel--secondary" style="background-image:radial-gradient(ellipse at 70% 30%, var(--accent-dim) 0%, transparent 50%);">
+        <p class="slide__label reveal">Today &amp; Tomorrow</p>
+        <h2 class="slide__heading reveal" style="font-size:clamp(20px,3vw,32px);">Shaping Solutions</h2>
+        <ul class="slide__bullets" style="margin-top:16px;">
+          <li class="reveal">Designing system boundaries</li>
+          <li class="reveal">Choosing abstractions</li>
+          <li class="reveal">Value = conceptual integrity</li>
+          <li class="reveal">Craft measured in clarity</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: CONTENT — Why OOAD Matters Now -->
+  <section class="slide slide--content" style="background-image:radial-gradient(ellipse at 20% 80%, var(--cyan-dim) 0%, transparent 45%);">
+    <div class="slide__inner">
+      <div>
+        <p class="slide__label reveal" style="color:var(--cyan);">Why This Matters</p>
+        <h2 class="slide__heading reveal">Your Job Isn&rsquo;t Disappearing</h2>
+        <div class="inline-quote reveal">
+          &ldquo;Programming has two deeply interwoven activities: Discovering and Stabilising Abstractions.&rdquo;
+          <cite>Martin Fowler</cite>
+        </div>
+        <div class="inline-quote reveal">
+          &ldquo;AI technology will not replace programmers; but, as all new technologies have, will increase the demand for programmers.&rdquo;
+          <cite>Robert C. Martin (&ldquo;Uncle Bob&rdquo;)</cite>
+        </div>
+      </div>
+      <div class="slide__aside reveal">
+        <svg viewBox="0 0 140 140" width="140" height="140">
+          <circle cx="70" cy="70" r="55" fill="none" stroke="var(--cyan)" stroke-width="1" opacity="0.2" stroke-dasharray="4 4"/>
+          <circle cx="70" cy="70" r="35" fill="none" stroke="var(--cyan)" stroke-width="1.5" opacity="0.3"/>
+          <circle cx="70" cy="70" r="12" fill="var(--cyan)" opacity="0.15"/>
+          <text x="70" y="74" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--cyan)" font-weight="600">OOAD</text>
+          <text x="70" y="120" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--text-dim)">THE CORE SKILL</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: DIVIDER — The 8 Stages -->
+  <section class="slide slide--divider" style="background-image:radial-gradient(ellipse at 70% 50%, var(--accent-dim) 0%, transparent 40%);">
+    <span class="slide__number">02</span>
+    <div>
+      <h2 class="slide__heading reveal">Steve Yegge&rsquo;s 8 Stages</h2>
+      <p class="slide__subtitle reveal" style="margin-top:12px;">The progression from completions to orchestration</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: Stages 1-4 — The IDE Era -->
+  <section class="slide" style="background-image:radial-gradient(ellipse at 80% 70%, var(--accent-dim) 0%, transparent 45%);">
+    <p class="slide__label reveal">Stages 1&ndash;4 &mdash; The IDE Era</p>
+    <h2 class="slide__heading reveal" style="font-size:clamp(20px,3vw,34px); margin-bottom:clamp(12px,2vh,20px);">From Completions to Wide Agent</h2>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(8px,1.2vw,16px); width:100%;" class="reveal">
+      <!-- Stage 1 -->
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:clamp(12px,1.5vh,20px) clamp(10px,1vw,16px); display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:clamp(20px,3vw,32px); font-weight:200; color:var(--accent); opacity:0.5;">1</span>
+          <span style="font-size:clamp(10px,1vw,12px); color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">Near-Zero AI</span>
+        </div>
+        <!-- Mini IDE SVG -->
+        <svg viewBox="0 0 100 60" style="width:100%; max-width:100px; margin:0 auto;" >
+          <rect x="2" y="2" width="96" height="56" rx="4" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="1"/>
+          <rect x="6" y="8" width="88" height="4" rx="1" fill="var(--accent)" opacity="0.15"/>
+          <path d="M12 20 Q30 16 50 20 Q70 24 88 20" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.6"/>
+          <path d="M12 32 Q30 28 50 32 Q70 36 88 32" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.4"/>
+          <path d="M12 44 Q30 40 50 44 Q70 48 88 44" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.2"/>
+        </svg>
+        <p style="font-size:clamp(10px,1.1vw,13px); color:var(--text-dim); line-height:1.4;">Code completions. Sometimes ask Chat.</p>
+      </div>
+      <!-- Stage 2 -->
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:clamp(12px,1.5vh,20px) clamp(10px,1vw,16px); display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:clamp(20px,3vw,32px); font-weight:200; color:var(--accent); opacity:0.6;">2</span>
+          <span style="font-size:clamp(10px,1vw,12px); color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">Permissions On</span>
+        </div>
+        <!-- IDE + sidebar + Y/N -->
+        <svg viewBox="0 0 100 60" style="width:100%; max-width:100px; margin:0 auto;">
+          <rect x="2" y="2" width="96" height="56" rx="4" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="1"/>
+          <rect x="60" y="6" width="34" height="48" rx="2" fill="var(--surface2)" stroke="var(--accent)" stroke-width="0.5" opacity="0.6"/>
+          <text x="77" y="22" text-anchor="middle" font-family="var(--font-mono)" font-size="5" fill="var(--text-dim)">Agent</text>
+          <path d="M8 18 Q20 14 38 18 Q48 20 55 18" fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.4"/>
+          <path d="M8 28 Q20 24 38 28 Q48 30 55 28" fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.3"/>
+          <rect x="64" y="34" width="26" height="12" rx="2" fill="var(--amber)" opacity="0.3"/>
+          <text x="77" y="42" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="var(--amber)" font-weight="700">Y/N?</text>
+        </svg>
+        <p style="font-size:clamp(10px,1.1vw,13px); color:var(--text-dim); line-height:1.4;">Narrow sidebar agent. Asks permission for tools.</p>
+      </div>
+      <!-- Stage 3 -->
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:clamp(12px,1.5vh,20px) clamp(10px,1vw,16px); display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:clamp(20px,3vw,32px); font-weight:200; color:var(--cyan); opacity:0.7;">3</span>
+          <span style="font-size:clamp(10px,1vw,12px); color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">YOLO Mode</span>
+        </div>
+        <!-- IDE + YOLO badge -->
+        <svg viewBox="0 0 100 60" style="width:100%; max-width:100px; margin:0 auto;">
+          <rect x="2" y="2" width="96" height="56" rx="4" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="1"/>
+          <rect x="55" y="6" width="39" height="48" rx="2" fill="var(--surface2)" stroke="var(--cyan)" stroke-width="0.8" opacity="0.7"/>
+          <text x="74" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="5" fill="var(--text-dim)">Agent</text>
+          <rect x="61" y="24" width="28" height="10" rx="2" fill="var(--cyan)" opacity="0.25"/>
+          <text x="75" y="31" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="var(--cyan)" font-weight="700">YOLO</text>
+          <path d="M8 20 Q18 16 32 20 Q42 22 50 20" fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.3"/>
+          <path d="M8 30 Q18 26 32 30 Q42 32 50 30" fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.2"/>
+        </svg>
+        <p style="font-size:clamp(10px,1.1vw,13px); color:var(--text-dim); line-height:1.4;">Trust goes up. Permissions off. Agent gets wider.</p>
+      </div>
+      <!-- Stage 4 -->
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:clamp(12px,1.5vh,20px) clamp(10px,1vw,16px); display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:clamp(20px,3vw,32px); font-weight:200; color:var(--cyan); opacity:0.8;">4</span>
+          <span style="font-size:clamp(10px,1vw,12px); color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">Wide Agent</span>
+        </div>
+        <!-- Agent fills screen -->
+        <svg viewBox="0 0 100 60" style="width:100%; max-width:100px; margin:0 auto;">
+          <rect x="2" y="2" width="96" height="56" rx="4" fill="var(--code-bg)" stroke="var(--cyan)" stroke-width="1" opacity="0.7"/>
+          <text x="50" y="16" text-anchor="middle" font-family="var(--font-mono)" font-size="5" fill="var(--text-dim)">Coding Agent</text>
+          <path d="M8 24 Q30 20 50 24 Q70 28 92 24" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.5"/>
+          <path d="M8 34 Q30 30 50 34 Q70 38 92 34" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.4"/>
+          <path d="M8 44 Q30 40 50 44 Q70 48 92 44" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.3"/>
+          <rect x="60" y="48" width="32" height="8" rx="2" fill="var(--cyan)" opacity="0.2"/>
+          <text x="76" y="54" text-anchor="middle" font-family="var(--font-mono)" font-size="5" fill="var(--cyan)">YOLO</text>
+        </svg>
+        <p style="font-size:clamp(10px,1.1vw,13px); color:var(--text-dim); line-height:1.4;">Agent fills the screen. Code is just for diffs.</p>
+      </div>
+    </div>
+    <p class="reveal" style="margin-top:clamp(12px,2vh,20px); font-size:clamp(11px,1.2vw,14px); color:var(--accent); border:1px solid var(--border); border-radius:6px; padding:8px 12px; display:inline-block;">
+      YOU still own the architecture &mdash; AI handles the typing
+    </p>
+  </section>
+
+  <!-- SLIDE 7: Stages 5-6 — The CLI Era -->
+  <section class="slide" style="background-image:radial-gradient(ellipse at 30% 30%, var(--cyan-dim) 0%, transparent 45%);">
+    <p class="slide__label reveal" style="color:var(--cyan);">Stages 5&ndash;6 &mdash; The CLI Era</p>
+    <h2 class="slide__heading reveal" style="font-size:clamp(20px,3vw,34px); margin-bottom:clamp(12px,2vh,20px);">Single Agent &rarr; Multi-Agent</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:clamp(16px,2vw,32px); width:100%;">
+      <!-- Stage 5 -->
+      <div class="reveal" style="background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--cyan); border-radius:10px; padding:clamp(16px,2vh,28px) clamp(14px,1.5vw,24px);">
+        <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:12px;">
+          <span style="font-size:clamp(32px,5vw,48px); font-weight:200; color:var(--cyan); opacity:0.4;">5</span>
+          <div>
+            <p style="font-size:clamp(14px,1.6vw,20px); font-weight:700;">CLI, Single Agent</p>
+            <p style="font-size:clamp(10px,1vw,12px); color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">YOLO mode</p>
+          </div>
+        </div>
+        <!-- Terminal SVG -->
+        <svg viewBox="0 0 200 80" style="width:100%; max-width:240px; margin:8px 0;">
+          <rect x="0" y="0" width="200" height="80" rx="6" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="1"/>
+          <circle cx="10" cy="8" r="3" fill="var(--red)" opacity="0.6"/>
+          <circle cx="20" cy="8" r="3" fill="var(--amber)" opacity="0.6"/>
+          <circle cx="30" cy="8" r="3" fill="var(--accent)" opacity="0.6"/>
+          <text x="8" y="26" font-family="var(--font-mono)" font-size="7" fill="var(--text-dim)">user@machine:~$</text>
+          <text x="8" y="38" font-family="var(--font-mono)" font-size="8" fill="var(--accent)" font-weight="600">Claude Code</text>
+          <rect x="8" y="44" width="140" height="2" rx="1" fill="var(--accent)" opacity="0.3"/>
+          <rect x="8" y="50" width="100" height="2" rx="1" fill="var(--accent)" opacity="0.2"/>
+          <rect x="8" y="56" width="160" height="2" rx="1" fill="var(--accent)" opacity="0.15"/>
+          <rect x="8" y="62" width="80" height="2" rx="1" fill="var(--accent)" opacity="0.1"/>
+          <rect x="8" y="68" width="120" height="2" rx="1" fill="var(--accent)" opacity="0.1"/>
+        </svg>
+        <p style="font-size:clamp(12px,1.3vw,15px); color:var(--text-dim); line-height:1.5; margin-top:8px;">Diffs scroll by. You may or may not look at them. Full trust.</p>
+      </div>
+      <!-- Stage 6 -->
+      <div class="reveal" style="background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--amber); border-radius:10px; padding:clamp(16px,2vh,28px) clamp(14px,1.5vw,24px);">
+        <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:12px;">
+          <span style="font-size:clamp(32px,5vw,48px); font-weight:200; color:var(--amber); opacity:0.4;">6</span>
+          <div>
+            <p style="font-size:clamp(14px,1.6vw,20px); font-weight:700;">CLI, Multi-Agent</p>
+            <p style="font-size:clamp(10px,1vw,12px); color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">3&ndash;5 parallel instances</p>
+          </div>
+        </div>
+        <!-- Multiple terminals SVG -->
+        <svg viewBox="0 0 200 80" style="width:100%; max-width:240px; margin:8px 0;">
+          <!-- Terminal 1 (back) -->
+          <rect x="40" y="16" width="120" height="56" rx="4" fill="var(--code-bg)" stroke="var(--amber)" stroke-width="0.5" opacity="0.4"/>
+          <!-- Terminal 2 (mid) -->
+          <rect x="20" y="8" width="120" height="56" rx="4" fill="var(--code-bg)" stroke="var(--cyan)" stroke-width="0.5" opacity="0.6"/>
+          <!-- Terminal 3 (front) -->
+          <rect x="0" y="0" width="120" height="56" rx="4" fill="var(--code-bg)" stroke="var(--accent)" stroke-width="1" opacity="0.9"/>
+          <text x="8" y="14" font-family="var(--font-mono)" font-size="6" fill="var(--accent)">Claude Code</text>
+          <rect x="8" y="20" width="80" height="2" rx="1" fill="var(--accent)" opacity="0.3"/>
+          <rect x="8" y="26" width="60" height="2" rx="1" fill="var(--accent)" opacity="0.2"/>
+          <rect x="8" y="32" width="90" height="2" rx="1" fill="var(--accent)" opacity="0.15"/>
+          <text x="28" y="14" font-family="var(--font-mono)" font-size="6" fill="var(--cyan)" dx="0" dy="0" opacity="0"/>
+          <!-- Labels -->
+          <text x="140" y="30" font-family="var(--font-mono)" font-size="7" fill="var(--text-dim)">x3&ndash;5</text>
+          <text x="140" y="42" font-family="var(--font-mono)" font-size="6" fill="var(--amber)">parallel</text>
+        </svg>
+        <p style="font-size:clamp(12px,1.3vw,15px); color:var(--text-dim); line-height:1.5; margin-top:8px;">You regularly run 3&ndash;5 parallel instances. You are very fast.</p>
+      </div>
+    </div>
+    <div class="inline-quote reveal" style="margin-top:clamp(12px,2vh,20px);">
+      &ldquo;GenAI enables: working faster, being more ambitious, doing alone what required teams, having more fun, taking more swings.&rdquo;
+      <cite>Gene Kim</cite>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: QUOTE — Kent Beck -->
+  <section class="slide slide--quote" style="background-image:radial-gradient(ellipse at 30% 70%, var(--amber-dim) 0%, transparent 35%);">
+    <div class="slide__quote-mark reveal">&ldquo;</div>
+    <blockquote class="reveal">
+      The whole landscape of what&rsquo;s &lsquo;cheap&rsquo; and what&rsquo;s &lsquo;expensive&rsquo; has all just shifted.
+    </blockquote>
+    <cite class="reveal">&mdash; Kent Beck</cite>
+  </section>
+
+  <!-- SLIDE 9: Stages 7-8 — The Frontier -->
+  <section class="slide" style="background-image:radial-gradient(ellipse at 70% 80%, var(--amber-dim) 0%, transparent 45%);">
+    <p class="slide__label reveal" style="color:var(--amber);">Stages 7&ndash;8 &mdash; The Frontier</p>
+    <h2 class="slide__heading reveal" style="font-size:clamp(20px,3vw,34px); margin-bottom:clamp(12px,2vh,20px);">Hand-Managed Swarms &rarr; Custom Orchestration</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:clamp(16px,2vw,32px); width:100%;">
+      <!-- Stage 7 -->
+      <div class="reveal" style="background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--amber); border-radius:10px; padding:clamp(16px,2vh,28px) clamp(14px,1.5vw,24px);">
+        <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:12px;">
+          <span style="font-size:clamp(32px,5vw,48px); font-weight:200; color:var(--amber); opacity:0.5;">7</span>
+          <div>
+            <p style="font-size:clamp(14px,1.6vw,20px); font-weight:700;">10+ Agents</p>
+            <p style="font-size:clamp(10px,1vw,12px); color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">Hand-managed</p>
+          </div>
+        </div>
+        <!-- Chaotic multi-window SVG -->
+        <svg viewBox="0 0 200 80" style="width:100%; max-width:240px; margin:8px 0;">
+          <rect x="0" y="0" width="50" height="35" rx="3" fill="var(--code-bg)" stroke="var(--accent)" stroke-width="0.8" opacity="0.7"/>
+          <rect x="55" y="5" width="50" height="35" rx="3" fill="var(--code-bg)" stroke="var(--cyan)" stroke-width="0.8" opacity="0.6"/>
+          <rect x="110" y="0" width="50" height="35" rx="3" fill="var(--code-bg)" stroke="var(--amber)" stroke-width="0.8" opacity="0.7"/>
+          <rect x="25" y="40" width="50" height="35" rx="3" fill="var(--code-bg)" stroke="var(--accent)" stroke-width="0.8" opacity="0.5"/>
+          <rect x="80" y="42" width="50" height="35" rx="3" fill="var(--code-bg)" stroke="var(--cyan)" stroke-width="0.8" opacity="0.5"/>
+          <rect x="135" y="38" width="50" height="35" rx="3" fill="var(--code-bg)" stroke="var(--amber)" stroke-width="0.8" opacity="0.5"/>
+          <rect x="165" y="10" width="30" height="25" rx="3" fill="var(--code-bg)" stroke="var(--red)" stroke-width="0.8" opacity="0.4"/>
+          <text x="8" y="12" font-family="var(--font-mono)" font-size="5" fill="var(--accent)" opacity="0.8">CC</text>
+          <text x="63" y="17" font-family="var(--font-mono)" font-size="5" fill="var(--cyan)" opacity="0.8">CC</text>
+          <text x="118" y="12" font-family="var(--font-mono)" font-size="5" fill="var(--amber)" opacity="0.8">CC</text>
+          <text x="33" y="52" font-family="var(--font-mono)" font-size="5" fill="var(--accent)" opacity="0.6">CC</text>
+          <text x="88" y="54" font-family="var(--font-mono)" font-size="5" fill="var(--cyan)" opacity="0.6">CC</text>
+          <text x="143" y="50" font-family="var(--font-mono)" font-size="5" fill="var(--amber)" opacity="0.6">CC</text>
+        </svg>
+        <p style="font-size:clamp(12px,1.3vw,15px); color:var(--text-dim); line-height:1.5; margin-top:8px;">Pushing limits of manual coordination. Cognitive overhead rising.</p>
+      </div>
+      <!-- Stage 8 -->
+      <div class="reveal" style="background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--accent); border-radius:10px; padding:clamp(16px,2vh,28px) clamp(14px,1.5vw,24px);">
+        <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:12px;">
+          <span style="font-size:clamp(32px,5vw,48px); font-weight:200; color:var(--accent); opacity:0.7;">8</span>
+          <div>
+            <p style="font-size:clamp(14px,1.6vw,20px); font-weight:700;">Custom Orchestrator</p>
+            <p style="font-size:clamp(10px,1vw,12px); color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">You are on the frontier</p>
+          </div>
+        </div>
+        <!-- Orchestrator tree SVG -->
+        <svg viewBox="0 0 200 80" style="width:100%; max-width:240px; margin:8px 0;">
+          <!-- Orchestrator node -->
+          <rect x="70" y="0" width="60" height="18" rx="4" fill="var(--surface2)" stroke="var(--accent)" stroke-width="1"/>
+          <text x="100" y="12" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="var(--accent)">Orchestrator</text>
+          <!-- Lines down -->
+          <line x1="80" y1="18" x2="30" y2="35" stroke="var(--accent)" stroke-width="0.8" opacity="0.5"/>
+          <line x1="90" y1="18" x2="70" y2="35" stroke="var(--accent)" stroke-width="0.8" opacity="0.5"/>
+          <line x1="110" y1="18" x2="130" y2="35" stroke="var(--accent)" stroke-width="0.8" opacity="0.5"/>
+          <line x1="120" y1="18" x2="170" y2="35" stroke="var(--accent)" stroke-width="0.8" opacity="0.5"/>
+          <!-- Agent nodes row 1 -->
+          <rect x="10" y="35" width="40" height="14" rx="3" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="0.8"/>
+          <text x="30" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="5" fill="var(--text-dim)">Agent</text>
+          <rect x="55" y="35" width="40" height="14" rx="3" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="0.8"/>
+          <text x="75" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="5" fill="var(--text-dim)">Agent</text>
+          <rect x="110" y="35" width="40" height="14" rx="3" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="0.8"/>
+          <text x="130" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="5" fill="var(--text-dim)">Agent</text>
+          <rect x="155" y="35" width="40" height="14" rx="3" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="0.8"/>
+          <text x="175" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="5" fill="var(--text-dim)">Agent</text>
+          <!-- Row 2 -->
+          <line x1="30" y1="49" x2="20" y2="60" stroke="var(--accent)" stroke-width="0.5" opacity="0.3"/>
+          <line x1="30" y1="49" x2="40" y2="60" stroke="var(--accent)" stroke-width="0.5" opacity="0.3"/>
+          <line x1="130" y1="49" x2="120" y2="60" stroke="var(--accent)" stroke-width="0.5" opacity="0.3"/>
+          <line x1="130" y1="49" x2="140" y2="60" stroke="var(--accent)" stroke-width="0.5" opacity="0.3"/>
+          <rect x="8" y="60" width="30" height="12" rx="2" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="0.5" opacity="0.6"/>
+          <rect x="28" y="60" width="30" height="12" rx="2" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="0.5" opacity="0.6"/>
+          <rect x="108" y="60" width="30" height="12" rx="2" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="0.5" opacity="0.6"/>
+          <rect x="128" y="60" width="30" height="12" rx="2" fill="var(--code-bg)" stroke="var(--border-bright)" stroke-width="0.5" opacity="0.6"/>
+        </svg>
+        <p style="font-size:clamp(12px,1.3vw,15px); color:var(--text-dim); line-height:1.5; margin-top:8px;">Building your own orchestrator. Automating your workflow end-to-end.</p>
+      </div>
+    </div>
+    <p class="reveal" style="margin-top:clamp(12px,2vh,20px); font-size:clamp(11px,1.2vw,14px); color:var(--amber); border:1px solid var(--amber-dim); border-radius:6px; padding:8px 12px; display:inline-block;">
+      OOAD = your operating system for Stage 8
+    </p>
+  </section>
+
+  <!-- SLIDE 10: QUOTE — Grady Booch -->
+  <section class="slide slide--quote" style="background-image:radial-gradient(ellipse at 70% 30%, var(--accent-dim) 0%, transparent 35%);">
+    <div class="slide__quote-mark reveal">&ldquo;</div>
+    <blockquote class="reveal">
+      You are being freed because some of the friction, some of the constraints, some of the costs of development are disappearing for you.
+    </blockquote>
+    <cite class="reveal">&mdash; Grady Booch &middot; &ldquo;The Third Golden Age of Software Engineering&rdquo;</cite>
+  </section>
+
+  <!-- SLIDE 11: DIVIDER — The Danger Zone -->
+  <section class="slide slide--divider" style="background-image:radial-gradient(ellipse at 50% 60%, var(--red-dim) 0%, transparent 35%);">
+    <span class="slide__number" style="color:var(--red);">03</span>
+    <div>
+      <h2 class="slide__heading reveal" style="color:var(--red);">The Danger Zone</h2>
+      <p class="slide__subtitle reveal" style="margin-top:12px;">Three pillars of AI-driven failure</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: CONTENT — Pillar 1 -->
+  <section class="slide slide--content" style="background-image:radial-gradient(ellipse at 20% 30%, var(--red-dim) 0%, transparent 40%);">
+    <div class="slide__inner">
+      <div>
+        <div class="danger-num reveal">01</div>
+        <h2 class="slide__heading reveal">English Is Not a<br>Programming Language</h2>
+        <ul class="slide__bullets" style="margin-top:16px;">
+          <li class="reveal">Natural language is <strong>ambiguous</strong> and open to interpretation</li>
+          <li class="reveal">Programming languages and UML force <strong>exact thinking</strong></li>
+          <li class="reveal">You must think <strong>deterministically</strong> even when talking to a probabilistic tool</li>
+        </ul>
+      </div>
+      <div class="slide__aside reveal">
+        <svg viewBox="0 0 140 100" width="140" height="100">
+          <text x="70" y="30" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-dim)">PROMPT</text>
+          <rect x="20" y="38" width="100" height="20" rx="4" fill="none" stroke="var(--red)" stroke-width="1" opacity="0.4" stroke-dasharray="3 2"/>
+          <text x="70" y="52" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--red)">&ldquo;make it work&rdquo;</text>
+          <text x="70" y="78" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--text-dim)">= 1000 possible</text>
+          <text x="70" y="90" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--text-dim)">interpretations</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: SPLIT — Pillar 2 -->
+  <section class="slide slide--split">
+    <div class="slide__panels">
+      <div class="slide__panel slide__panel--primary" style="background-image:radial-gradient(ellipse at 50% 80%, var(--accent-dim) 0%, transparent 50%);">
+        <div class="danger-num reveal">02</div>
+        <h2 class="slide__heading reveal" style="font-size:clamp(18px,2.8vw,30px);">AI Is Not Deterministic</h2>
+        <ul class="slide__bullets" style="margin-top:16px;">
+          <li class="reveal">Same prompt &rarr; different class hierarchies</li>
+          <li class="reveal">Same question &rarr; different design patterns</li>
+          <li class="reveal">No guarantee of consistency</li>
+        </ul>
+      </div>
+      <div class="slide__panel slide__panel--secondary" style="text-align:center; align-items:center;">
+        <p class="reveal" style="font-size:clamp(10px,1.1vw,12px); color:var(--text-dim); letter-spacing:1px; text-transform:uppercase; margin-bottom:16px;">Same prompt, two runs:</p>
+        <div class="reveal" style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:12px; text-align:left;">
+          <p style="font-size:11px; color:var(--accent); margin-bottom:4px;">&gt; Run 1:</p>
+          <p style="font-size:12px; color:var(--text-dim);">Strategy Pattern + Factory</p>
+        </div>
+        <div class="reveal" style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:12px; text-align:left;">
+          <p style="font-size:11px; color:var(--amber); margin-bottom:4px;">&gt; Run 2:</p>
+          <p style="font-size:12px; color:var(--text-dim);">Template Method + Singleton</p>
+        </div>
+        <p class="reveal" style="margin-top:16px; font-size:11px; color:var(--red);">Without OOAD knowledge, which is correct?</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 14: CONTENT — Pillar 3 -->
+  <section class="slide slide--content" style="background-image:radial-gradient(ellipse at 80% 30%, var(--red-dim) 0%, transparent 40%);">
+    <div class="slide__inner">
+      <div>
+        <div class="danger-num reveal">03</div>
+        <h2 class="slide__heading reveal">Verification &amp; Conceptual Integrity</h2>
+        <ul class="slide__bullets" style="margin-top:16px;">
+          <li class="reveal">AI <strong>confidently hallucinates</strong> broken abstractions</li>
+          <li class="reveal">Claims tests pass when they don&rsquo;t</li>
+          <li class="reveal">To verify, you must <strong>understand the underlying abstractions</strong></li>
+        </ul>
+        <div class="inline-quote reveal" style="margin-top:16px; border-color:var(--red);">
+          &ldquo;The critical need is the preservation of the conceptual integrity of the product itself.&rdquo;
+          <cite>Martin Fowler</cite>
+        </div>
+      </div>
+      <div class="slide__aside reveal">
+        <svg viewBox="0 0 120 120" width="120" height="120">
+          <circle cx="60" cy="60" r="45" fill="none" stroke="var(--red)" stroke-width="1" opacity="0.2"/>
+          <path d="M40 60 L55 75 L80 45" fill="none" stroke="var(--accent)" stroke-width="2.5" opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="38" y1="42" x2="82" y2="82" stroke="var(--red)" stroke-width="1.5" opacity="0.5" stroke-dasharray="3 2"/>
+          <text x="60" y="105" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--text-dim)">VERIFY OR FAIL</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 15: DIVIDER — Live Demo -->
+  <section class="slide slide--divider" style="background-image:radial-gradient(ellipse at 40% 40%, var(--accent-dim) 0%, transparent 40%);">
+    <span class="slide__number">04</span>
+    <div>
+      <h2 class="slide__heading reveal">Live Demo</h2>
+      <p class="slide__subtitle reveal" style="margin-top:12px;">A glimpse into Level 8</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 16: PIPELINE — Demo Workflow -->
+  <section class="slide" style="background-image:radial-gradient(ellipse at 50% 80%, var(--accent-dim) 0%, transparent 40%);">
+    <p class="slide__label reveal">Demo Workflow</p>
+    <h2 class="slide__heading reveal" style="font-size:clamp(18px,2.5vw,30px);">Developer as Architect</h2>
+    <div class="pipeline reveal">
+      <div class="pipeline__step" style="border-top-color:var(--cyan);">
+        <div class="pipeline__num">01</div>
+        <div class="pipeline__name">Specify</div>
+        <div class="pipeline__desc">Define the system at a high level: &ldquo;Decoupled booking system with swappable pricing strategies&rdquo;</div>
+      </div>
+      <div class="pipeline__arrow">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14m-4-4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="pipeline__step">
+        <div class="pipeline__num">02</div>
+        <div class="pipeline__name">Architect</div>
+        <div class="pipeline__desc">&ldquo;Do not code yet. Identify the design patterns required.&rdquo; &rarr; Strategy + Factory</div>
+      </div>
+      <div class="pipeline__arrow">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14m-4-4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="pipeline__step" style="border-top-color:var(--amber);">
+        <div class="pipeline__num">03</div>
+        <div class="pipeline__name">Execute</div>
+        <div class="pipeline__desc">Agent creates classes, interfaces, unit tests, mock data across multiple files</div>
+      </div>
+      <div class="pipeline__arrow">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14m-4-4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="pipeline__step" style="border-top-color:var(--accent);">
+        <div class="pipeline__num">04</div>
+        <div class="pipeline__name">Verify</div>
+        <div class="pipeline__desc">You verify the architecture, patterns, and conceptual integrity of the output</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 17: FULL-BLEED — Key Takeaway -->
+  <section class="slide slide--bleed">
+    <div class="slide__bg slide__bg--gradient"></div>
+    <div class="slide__scrim"></div>
+    <div class="slide__content">
+      <p class="slide__label reveal" style="color:rgba(80,250,123,0.8);">The Bottom Line</p>
+      <h2 class="slide__heading reveal" style="font-size:clamp(24px,4vw,48px);">The AI did the typing.<br>You guided the abstraction.</h2>
+      <p class="slide__subtitle reveal" style="color:rgba(255,255,255,0.5); margin-top:16px;">Syntax is now a commodity. System design is the human premium.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 18: CONTENT — Q&A -->
+  <section class="slide" style="background-image:radial-gradient(ellipse at 50% 50%, var(--cyan-dim) 0%, transparent 35%);">
+    <p class="slide__label reveal" style="color:var(--cyan);">Interactive Q&amp;A</p>
+    <h2 class="slide__heading reveal" style="margin-bottom:clamp(16px,3vh,32px);">Questions to Consider</h2>
+    <div class="qa-grid">
+      <div class="qa-card reveal">
+        <strong>&ldquo;If AI can generate a whole system from a prompt, why am I learning Class Diagrams?&rdquo;</strong><br>
+        <span style="color:var(--accent); font-size:0.85em;">Because diagrams are how humans reason about systems. UML is your language for reviewing AI&rsquo;s choices.</span>
+      </div>
+      <div class="qa-card reveal">
+        <strong>&ldquo;How should we use AI tools without short-changing our learning?&rdquo;</strong><br>
+        <span style="color:var(--accent); font-size:0.85em;">Use AI as an interactive tutor. Ask &ldquo;why Strategy over If-Else?&rdquo; not &ldquo;write my assignment.&rdquo;</span>
+      </div>
+      <div class="qa-card reveal">
+        <strong>&ldquo;What skills should I focus on to stay employable?&rdquo;</strong><br>
+        <span style="color:var(--accent); font-size:0.85em;">System architecture, domain modelling, integration, and security. These are where the human premium lives.</span>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /deck -->
+
+<script>
+  // SlideEngine
+  function SlideEngine(){
+    this.deck=document.querySelector('.deck');
+    this.slides=[].slice.call(document.querySelectorAll('.slide'));
+    this.current=0;
+    this.total=this.slides.length;
+    this.buildChrome();
+    this.bindEvents();
+    this.observe();
+    this.update();
+  }
+  SlideEngine.prototype.buildChrome=function(){
+    var bar=document.createElement('div');bar.className='deck-progress';document.body.appendChild(bar);this.bar=bar;
+    var dots=document.createElement('div');dots.className='deck-dots';var self=this;
+    this.slides.forEach(function(_,i){var d=document.createElement('button');d.className='deck-dot';d.title='Slide '+(i+1);d.onclick=function(){self.goTo(i);};dots.appendChild(d);});
+    document.body.appendChild(dots);this.dots=[].slice.call(dots.children);
+    var ctr=document.createElement('div');ctr.className='deck-counter';document.body.appendChild(ctr);this.counter=ctr;
+    var hints=document.createElement('div');hints.className='deck-hints';hints.textContent='← → or scroll to navigate';document.body.appendChild(hints);this.hints=hints;
+    this.hintTimer=setTimeout(function(){hints.classList.add('faded');},4000);
+  };
+  SlideEngine.prototype.bindEvents=function(){
+    var self=this;
+    document.addEventListener('keydown',function(e){
+      if(e.target.closest('input,textarea,[contenteditable]'))return;
+      if(['ArrowDown','ArrowRight',' ','PageDown'].indexOf(e.key)>-1){e.preventDefault();self.next();}
+      else if(['ArrowUp','ArrowLeft','PageUp'].indexOf(e.key)>-1){e.preventDefault();self.prev();}
+      else if(e.key==='Home'){e.preventDefault();self.goTo(0);}
+      else if(e.key==='End'){e.preventDefault();self.goTo(self.total-1);}
+      self.fadeHints();
+    });
+    var tY;
+    this.deck.addEventListener('touchstart',function(e){tY=e.touches[0].clientY;},{passive:true});
+    this.deck.addEventListener('touchend',function(e){var dy=tY-e.changedTouches[0].clientY;if(Math.abs(dy)>50){dy>0?self.next():self.prev();}});
+  };
+  SlideEngine.prototype.observe=function(){
+    var self=this;
+    var obs=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add('visible');self.current=self.slides.indexOf(entry.target);self.update();}});},{threshold:0.5});
+    this.slides.forEach(function(s){obs.observe(s);});
+  };
+  SlideEngine.prototype.goTo=function(i){this.slides[Math.max(0,Math.min(i,this.total-1))].scrollIntoView({behavior:'smooth'});};
+  SlideEngine.prototype.next=function(){if(this.current<this.total-1)this.goTo(this.current+1);};
+  SlideEngine.prototype.prev=function(){if(this.current>0)this.goTo(this.current-1);};
+  SlideEngine.prototype.update=function(){
+    this.bar.style.width=((this.current+1)/this.total*100)+'%';
+    var c=this.current;this.dots.forEach(function(d,i){d.classList.toggle('active',i===c);});
+    this.counter.textContent=(this.current+1)+' / '+this.total;
+  };
+  SlideEngine.prototype.fadeHints=function(){clearTimeout(this.hintTimer);this.hints.classList.add('faded');};
+
+  // Auto-fit
+  function autoFit(){
+    document.querySelectorAll('.slide--quote blockquote').forEach(function(el){
+      var len=el.textContent.trim().length;
+      if(len>120){
+        var scale=Math.max(0.55,120/len);
+        var fs=parseFloat(getComputedStyle(el).fontSize);
+        el.style.fontSize=Math.max(16,Math.round(fs*scale))+'px';
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded',function(){
+    autoFit();
+    new SlideEngine();
+  });
+</script>
+
+</body>
+</html>
