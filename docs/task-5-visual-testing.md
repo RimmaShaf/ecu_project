@@ -1,4 +1,4 @@
-# Task 5: Autonomous Visual Agent Loop
+# Task 5: Autonomous Visual Agent Loop - done
 
 **File:** `visual_agent_test.py`  
 **Branch:** `feat/visual-testing`  
@@ -135,6 +135,14 @@ Two PNG files appear in the project root for visual inspection.
 - [ ] The assertion passes — metric container is found in the post-interaction state.
 - [ ] The subprocess is terminated cleanly at the end (no orphaned `streamlit` processes).
 - [ ] Script is re-runnable — screenshots are overwritten, no leftover state.
+
+---
+
+## Streamlit + Playwright Gotchas (discovered during implementation)
+
+- **No `input[type="range"]`** — this Streamlit version renders sliders as `div[role="slider"]` (focusable via `tabindex=0`). Interact with it directly using `.focus()` + `ArrowRight` keypresses.
+- **`networkidle` isn't enough** — widgets arrive over WebSocket after the page shell loads. You must `wait_for_selector('[data-testid="stSlider"]')` before touching anything.
+- **Metric testid is `stMetric`**, not `metric-container` — that's an older Streamlit API.
 
 ---
 

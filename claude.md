@@ -9,6 +9,9 @@
 - **Visualization:** Plotly Express
 
 ---
+##Workflow 
+
+- add -done to the task file when you're done
 
 ## Environment, Dependency, & Initialization Rules
 - **Tooling:** Use `uv` exclusively for virtual environment management and package installation. Do not use standard `pip` or `python -m venv`.
@@ -16,7 +19,7 @@
 - **Setup Trigger:** If a virtual environment does not exist, automatically run the setup sequence using `uv`:
   ```bash
   uv venv .venv
-  source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+  source .venv/bin/activate  
   uv pip install -r requirements.txt
   ```
   
