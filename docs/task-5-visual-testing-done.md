@@ -16,9 +16,9 @@ Unit tests verify logic. Visual regression tests verify **what the user actually
 
 - [ ] Script launches the Streamlit app as a subprocess
 - [ ] Playwright navigates to `localhost:8501` headlessly
-- [ ] Baseline screenshot saved as `screenshot_initial.png`
+- [ ] Baseline screenshot saved as tests/screenshots/`screenshot_initial.png`
 - [ ] Script programmatically adjusts a slider
-- [ ] Post-interaction screenshot saved as `screenshot_after_interaction.png`
+- [ ] Post-interaction screenshot saved as tests/screenshots/`screenshot_after_interaction.png`
 - [ ] Script asserts the prediction metric element is present and visible in both screenshots
 - [ ] No Streamlit crash trace visible in either screenshot
 
