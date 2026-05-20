@@ -485,6 +485,31 @@
     font-weight: 500;
   }
 
+  /* AUTHOR BLURBS */
+  .author-blurb {
+    font-size: clamp(12px, 1.2vw, 15px);
+    color: #8fa8c0;
+    margin-top: clamp(12px, 2vh, 22px);
+    font-style: normal;
+    line-height: 1.7;
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-top: clamp(10px, 1.5vh, 16px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .cite-blurb {
+    display: block;
+    font-size: clamp(11px, 1.1vw, 13px);
+    color: #7a9ab8;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+    margin-top: 5px;
+    line-height: 1.6;
+  }
+
   /* RESPONSIVE */
   @media (max-height: 700px) {
     .slide { padding: clamp(24px, 4vh, 40px) clamp(32px, 6vw, 80px); }
@@ -540,12 +565,16 @@
   </section>
 
   <!-- SLIDE 2: QUOTE — Dave Farley (The Hook) -->
-  <section class="slide slide--quote" style="background-image:radial-gradient(ellipse at 50% 50%, var(--accent-dim) 0%, transparent 40%);">
+  <section class="slide slide--quote" style="background-image:radial-gradient(ellipse at 50% 50%, var(--accent-dim) 0%, transparent 40%); padding: clamp(32px,5vh,72px) clamp(48px,10vw,160px);">
     <div class="slide__quote-mark reveal">&ldquo;</div>
-    <blockquote class="reveal">
+    <blockquote class="reveal" style="font-size:clamp(16px,2.4vw,28px);">
       This change is bigger than the internet, bigger than object orientation, bigger than agile &mdash; all of them put together.
     </blockquote>
+    <blockquote class="reveal" style="font-size:clamp(13px,1.6vw,20px); margin-top:clamp(10px,1.5vh,18px); opacity:0.75;">
+      I think, without really much shadow of a doubt, the change that we are seeing now is bigger than all of those put together. Bigger than the internet, bigger than object orientation, bigger than the agile transformation.
+    </blockquote>
     <cite class="reveal">&mdash; Dave Farley</cite>
+    <p class="reveal author-blurb">Co-author of <em>Continuous Delivery</em> and host of the popular Continuous Delivery YouTube channel. A pioneer of the DevOps movement, Farley champions engineering discipline, fast feedback loops, and the science of software delivery.</p>
   </section>
 
   <!-- SLIDE 3: SPLIT — Traditional vs Modern -->
@@ -582,11 +611,12 @@
         <h2 class="slide__heading reveal">Your Job Isn&rsquo;t Disappearing</h2>
         <div class="inline-quote reveal">
           &ldquo;Programming has two deeply interwoven activities: Discovering and Stabilising Abstractions.&rdquo;
-          <cite>Martin Fowler</cite>
+          <br>&ldquo;The critical need is the preservation of the conceptual integrity of the product itself.&rdquo;
+          <cite>Martin Fowler<span class="cite-blurb">Chief Scientist at ThoughtWorks, author of <em>Refactoring</em> and <em>Patterns of Enterprise Application Architecture</em>. Hugely influential on software design, agile thinking, and the craft of clean architecture.</span></cite>
         </div>
         <div class="inline-quote reveal">
           &ldquo;AI technology will not replace programmers; but, as all new technologies have, will increase the demand for programmers.&rdquo;
-          <cite>Robert C. Martin (&ldquo;Uncle Bob&rdquo;)</cite>
+          <cite>Robert C. Martin &mdash; &ldquo;Uncle Bob&rdquo;<span class="cite-blurb">Author of <em>Clean Code</em> and <em>Clean Architecture</em>, co-author of the Agile Manifesto. A champion of software craftsmanship, SOLID principles, and professional responsibility in engineering.</span></cite>
         </div>
       </div>
       <div class="slide__aside reveal">
@@ -752,7 +782,7 @@
     </div>
     <div class="inline-quote reveal" style="margin-top:clamp(12px,2vh,20px);">
       &ldquo;GenAI enables: working faster, being more ambitious, doing alone what required teams, having more fun, taking more swings.&rdquo;
-      <cite>Gene Kim</cite>
+      <cite>Gene Kim<span class="cite-blurb">Author of <em>The Phoenix Project</em> and <em>The DevOps Handbook</em>. Researcher, entrepreneur, and DevOps evangelist whose work transformed how large organizations think about software delivery and IT operations.</span></cite>
     </div>
   </section>
 
@@ -763,6 +793,7 @@
       The whole landscape of what&rsquo;s &lsquo;cheap&rsquo; and what&rsquo;s &lsquo;expensive&rsquo; has all just shifted.
     </blockquote>
     <cite class="reveal">&mdash; Kent Beck</cite>
+    <p class="reveal author-blurb">Creator of Extreme Programming (XP) and Test-Driven Development (TDD), co-author of the Agile Manifesto, and inventor of JUnit. Beck's ideas fundamentally reshaped how software teams think about feedback, testing, and iterative design.</p>
   </section>
 
   <!-- SLIDE 9: Stages 7-8 — The Frontier -->
@@ -850,6 +881,20 @@
       You are being freed because some of the friction, some of the constraints, some of the costs of development are disappearing for you.
     </blockquote>
     <cite class="reveal">&mdash; Grady Booch &middot; &ldquo;The Third Golden Age of Software Engineering&rdquo;</cite>
+    <p class="reveal author-blurb">Co-creator of the Unified Modeling Language (UML) and a founding figure of object-oriented design. Chief Scientist at IBM Research and author of <em>Object-Oriented Analysis and Design with Applications</em>. Booch has spent decades defining the vocabulary of software architecture.</p>
+  </section>
+
+  <!-- SLIDE 10b: QUOTE — Robert C. Martin -->
+  <section class="slide slide--quote" style="background-image:radial-gradient(ellipse at 40% 60%, var(--red-dim) 0%, transparent 40%), radial-gradient(ellipse at 80% 20%, var(--amber-dim) 0%, transparent 35%); padding: clamp(32px,5vh,72px) clamp(48px,10vw,160px);">
+    <div class="slide__quote-mark reveal" style="color:var(--red);">&ldquo;</div>
+    <blockquote class="reveal" style="font-size:clamp(16px,2.4vw,28px);">
+      It&rsquo;s over. Code will not be written by you. Yeah, I know. Get used to it.
+    </blockquote>
+    <blockquote class="reveal" style="font-size:clamp(13px,1.6vw,20px); margin-top:clamp(10px,1.5vh,18px); color:var(--amber);">
+      But here&rsquo;s the thing&mdash;this gives you a massive power, because now you can do things that you couldn&rsquo;t even dream of doing before.
+    </blockquote>
+    <cite class="reveal">&mdash; Robert C. Martin &mdash; &ldquo;Uncle Bob&rdquo;</cite>
+    <p class="reveal author-blurb">Author of <em>Clean Code</em> and <em>Clean Architecture</em>, co-author of the Agile Manifesto. A champion of software craftsmanship, SOLID principles, and professional responsibility in engineering.</p>
   </section>
 
   <!-- SLIDE 11: DIVIDER — The Danger Zone -->
@@ -923,10 +968,6 @@
           <li class="reveal">Claims tests pass when they don&rsquo;t</li>
           <li class="reveal">To verify, you must <strong>understand the underlying abstractions</strong></li>
         </ul>
-        <div class="inline-quote reveal" style="margin-top:16px; border-color:var(--red);">
-          &ldquo;The critical need is the preservation of the conceptual integrity of the product itself.&rdquo;
-          <cite>Martin Fowler</cite>
-        </div>
       </div>
       <div class="slide__aside reveal">
         <svg viewBox="0 0 120 120" width="120" height="120">
