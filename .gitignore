@@ -7,3 +7,9 @@
 
 *.env
 
+# MLflow local tracking store and python caches
+mlruns/
+mlartifacts/
+__pycache__/
+*.pyc
+

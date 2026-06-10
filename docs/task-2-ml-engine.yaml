@@ -1,0 +1,112 @@
+task:
+  id: task-2
+  title: Production ML Engine & Feature Schema
+  file: src/ml_engine.py
+  branch: feat/ml-engine
+  depends_on:
+    - task-1
+  commit_message: "feat(ml): train random forest and export joblib model with feature schema"
+
+motivation: >
+  Prevent silent failures from feature-order mismatches between training and
+  inference by serializing the exact feature list to a JSON schema that the
+  frontend can validate against at runtime.
+
+data:
+  source_filepath: data/WF_Data_V3.csv
+  loader: src.data_pipeline.load_and_audit_data
+  features:
+    - Elevation
+    - SDI
+    - Aspect
+    - Slope
+    - Temp
+    - WindSpeed
+  target: burn_severity
+  split:
+    test_size: 0.2
+    random_state: 42
+    stratify: false
+
+function:
+  name: train_and_export_model
+  signature: "def train_and_export_model(data_filepath: str) -> None"
+
+# ----- Model selection -----
+# Champion is the model that gets exported. Candidates are evaluated and the
+# best one (per primary metric) is promoted if it beats the champion by
+# `promotion_margin`. If omitted, the agent proposes a shortlist in plan.md.
+champion: random_forest
+
+candidates:
+  - random_forest
+  - gradient_boosting
+  - xgboost
+  - lightgbm
+
+search:
+  strategy: optuna            # optuna | grid | random
+  budget: 60                  # total trials across all families
+  time_budget_minutes: 30
+  per_family_min_trials: 8    # don't let one family hog the budget
+  cv_folds: 5
+  scoring: r2
+
+promotion_margin: 0.005       # winner must beat champion by this much on primary metric
+require_plan_approval: false
+use_automl: false             # set true to delegate to AutoGluon/FLAML instead
+
+# Default hyperparameters used if search is disabled
+default_params:
+  random_forest:
+    n_estimators: 100
+    random_state: 42
+
+metrics:
+  primary: r2
+  report:
+    - name: r2
+      source: sklearn.metrics.r2_score
+    - name: mae
+      source: sklearn.metrics.mean_absolute_error
+
+artifacts:
+  - path: models/bushfire_model.joblib
+    type: joblib
+    description: Trained champion model weights
+  - path: models/feature_schema.json
+    type: json
+    format: "JSON array of ordered feature names"
+    example: ["Elevation", "SDI", "Aspect", "Slope", "Temp", "WindSpeed"]
+  - path: models/training_report.json
+    type: json
+    description: Per-candidate metrics, chosen winner, promotion decision
+
+implementation_steps:
+  - Import load_and_audit_data from src.data_pipeline and print the audit dict
+  - Define FEATURES and TARGET as module-level constants
+  - Write FEATURES to models/feature_schema.json BEFORE training
+  - Build X = df[FEATURES] and y = df[TARGET]
+  - Split into train/test (test_size=0.2, random_state=42)
+  - If use_automl=false, run `search` over `candidates` honoring budgets
+  - Pick winner by primary metric; promote only if margin > promotion_margin
+  - Print R2 and MAE for the champion on the test set
+  - Save champion to models/bushfire_model.joblib via joblib.dump
+  - Write models/training_report.json with all candidate scores
+
+run:
+  activate: "source .venv/bin/activate"
+  command: "python src/ml_engine.py"
+
+deliverables:
+  - train_and_export_model() implemented with full type hints
+  - models/bushfire_model.joblib saved after training
+  - models/feature_schema.json saved with ordered feature list
+  - R2 and MAE printed to stdout
+  - Script runnable as `python src/ml_engine.py` from project root
+
+acceptance_criteria:
+  - Both bushfire_model.joblib and feature_schema.json exist after running
+  - feature_schema.json is a valid JSON array matching training features exactly
+  - R2 and MAE printed during execution
+  - Script is idempotent — re-running overwrites cleanly

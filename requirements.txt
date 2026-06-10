@@ -6,3 +6,7 @@ joblib
 plotly
 playwright
 pytest
+mlflow
+optuna
+xgboost
+lightgbm
