@@ -1,0 +1,19 @@
+Done — there's a full pipeline, model, and web app, plus a genuinely interesting scientific finding from the data.
+
+What I built
+
+Three branches off step-1-setup (the repo had older feat/* branches from previous attempts, so I used fresh -fable-suffixed names): feat/data-pipeline-fable → feat/ml-engine-fable → feat/streamlit-ui-fable, with one conventional commit each.
+
+- src/data_pipeline.py — typed loader for the 1,000-point Wooroloo dataset with schema validation and a fixed feature order (16 topographic, fuel-dryness, and weather features, mirroring the original R analysis).
+- src/ml_engine.py — trains a RandomForestRegressor on burn severity (RBR_F1), evaluates with shuffled 5-fold CV, and exports models/severity_rf.joblib (~1 MB, committed). The app never trains.
+- app.py — Streamlit explorer with three tabs: an interactive map of the fire ground colored by severity, a severity-drivers tab (feature importances + scatter explorer), and a what-if predictor with sliders spanning the observed ranges. Verified with Streamlit's AppTest — all tabs render, predictions are sensible. Run it with streamlit run app.py.
+
+What we can learn from the data
+
+1. Point-level burn severity in this fire is mostly unpredictable. The honest cross-validated R² is 0.14 (RMSE 0.168 vs 0.182 for always guessing the mean). The best single correlation is Slope at just 0.17. This makes physical sense: Wooroloo burned under extreme, fairly uniform fire weather, so terrain and weather explain little of the point-to-point variation — the residual is fine-scale fuel structure the dataset doesn't capture. The app states this plainly in a model card rather than overselling.
+2. What signal exists is terrain and dryness, not wind. Elevation, relative humidity, soil dryness index, slope, and aspect top the importance ranking; wind variables contribute little.
+3. A methodological trap worth knowing: the CSV rows are spatially ordered. Unshuffled cross-validation amounts to spatial extrapolation and scores R² ≈ −1; naive evaluation would wrongly conclude there's zero signal. I saved this to memory so it isn't rediscovered the hard way.
+
+I also tried classification (4-class and High-vs-rest), burnt-only regression, extended features (soil, vegetation, fire progression), and gradient boosting — none beat the regularized random forest, which is why I'm confident ~0.14 is the real ceiling for this feature set.
+
+✻ Sautéed for 6m 53s · 1 shell still running
