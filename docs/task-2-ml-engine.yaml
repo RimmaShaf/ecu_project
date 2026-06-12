@@ -70,6 +70,23 @@ metrics:
     - name: mae
       source: sklearn.metrics.mean_absolute_error
 
+tracking:
+  backend: trackio            # local-first, W&B-compatible experiment tracker
+  project: bushfire-severity
+  run_name_pattern: "{model}-{timestamp}"
+  log_config:                 # logged via trackio.init(config=...)
+    - model
+    - n_estimators
+    - random_state
+    - features
+    - target
+    - test_size
+  log_metrics:                # logged via trackio.log({...})
+    - r2
+    - mae
+  storage_dir: ./trackio       # local run store
+  dashboard_command: "trackio show"
+
 artifacts:
   - path: models/bushfire_model.joblib
     type: joblib
@@ -88,9 +105,11 @@ implementation_steps:
   - Write FEATURES to models/feature_schema.json BEFORE training
   - Build X = df[FEATURES] and y = df[TARGET]
   - Split into train/test (test_size=0.2, random_state=42)
+  - Start a trackio run (project=bushfire-severity) and log config
   - If use_automl=false, run `search` over `candidates` honoring budgets
   - Pick winner by primary metric; promote only if margin > promotion_margin
   - Print R2 and MAE for the champion on the test set
+  - Log r2/mae to trackio and call trackio.finish()
   - Save champion to models/bushfire_model.joblib via joblib.dump
   - Write models/training_report.json with all candidate scores
 
@@ -110,3 +129,4 @@ acceptance_criteria:
   - feature_schema.json is a valid JSON array matching training features exactly
   - R2 and MAE printed during execution
   - Script is idempotent — re-running overwrites cleanly
+  - A trackio run is recorded under project "bushfire-severity" with r2, mae, and config logged

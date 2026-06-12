@@ -1,0 +1,124 @@
+{
+  "winner": "random_forest",
+  "champion_family": "random_forest",
+  "promotion_margin": 0.005,
+  "promotion_decision": "no challenger beat champion 'random_forest' (test r2=0.0796) by margin 0.005",
+  "incumbent_champion_test_r2": 0.10124367475509644,
+  "promoted_over_incumbent": false,
+  "incumbent_decision": "new champion test r2=0.0796 did NOT beat incumbent 0.1012 by 0.005; re-exporting anyway (no registry to gate on)",
+  "primary_metric": "r2",
+  "champion_test_r2": 0.07955395247565678,
+  "champion_test_mae": 0.7084178868319831,
+  "candidates": [
+    {
+      "family": "random_forest",
+      "status": "ok",
+      "cv_r2": 0.06762343548102756,
+      "test_r2": 0.07955395247565678,
+      "test_mae": 0.7084178868319831,
+      "best_params": {
+        "n_estimators": 150,
+        "max_depth": 8,
+        "min_samples_split": 5,
+        "min_samples_leaf": 3,
+        "max_features": "sqrt"
+      }
+    },
+    {
+      "family": "gradient_boosting",
+      "status": "ok",
+      "cv_r2": 0.059515583017501573,
+      "test_r2": 0.059142433535055106,
+      "test_mae": 0.7132464260346605,
+      "best_params": {
+        "n_estimators": 350,
+        "learning_rate": 0.01607123851203988,
+        "max_depth": 3,
+        "subsample": 0.7465447373174767
+      }
+    },
+    {
+      "family": "xgboost",
+      "status": "ok",
+      "cv_r2": 0.0664319396018982,
+      "test_r2": 0.07063943147659302,
+      "test_mae": 0.7104647755622864,
+      "best_params": {
+        "n_estimators": 500,
+        "learning_rate": 0.010129303425819627,
+        "max_depth": 4,
+        "subsample": 0.6028234580698133,
+        "colsample_bytree": 0.82749448636412,
+        "reg_lambda": 0.5186430203630488
+      }
+    },
+    {
+      "family": "lightgbm",
+      "status": "ok",
+      "cv_r2": 0.053262164110531154,
+      "test_r2": 0.06778227548642946,
+      "test_mae": 0.7131154751876607,
+      "best_params": {
+        "n_estimators": 350,
+        "learning_rate": 0.14447746112718687,
+        "max_depth": 1,
+        "num_leaves": 73,
+        "subsample": 0.836965827544817,
+        "colsample_bytree": 0.6185801650879991
+      }
+    }
+  ],
+  "feature_mapping_spec_to_csv": {
+    "Elevation": "Elev",
+    "SDI": "SDI",
+    "Aspect": "Asp",
+    "Slope": "Slope",
+    "Temp": "AT",
+    "WindSpeed": "WS"
+  },
+  "schema_feature_order": [
+    "Elevation",
+    "SDI",
+    "Aspect",
+    "Slope",
+    "Temp",
+    "WindSpeed"
+  ],
+  "csv_feature_order": [
+    "Elev",
+    "SDI",
+    "Asp",
+    "Slope",
+    "AT",
+    "WS"
+  ],
+  "target_csv_column": "RF_RBR",
+  "rows_dropped_null_features": 0,
+  "data_audit": {
+    "total_rows_loaded": 1000,
+    "rows_dropped_missing_target": 0,
+    "pct_nulls_dropped": 0.0,
+    "clean_sample_size": 1000,
+    "elevation_mean": 167.6156,
+    "elevation_median": 174.4425,
+    "sdi_mean": 188.2021,
+    "sdi_median": 188.436
+  },
+  "split_fingerprint": {
+    "n_train": 800,
+    "n_test": 200,
+    "test_size": 0.2,
+    "random_state": 42,
+    "train_index_hash": 12770452381229415002,
+    "test_index_hash": 5485013054475634679
+  },
+  "skipped_families": {},
+  "search_config": {
+    "strategy": "optuna",
+    "budget": 60,
+    "per_family_trials": 15,
+    "time_budget_minutes": 30,
+    "cv_folds": 5,
+    "scoring": "r2"
+  }
+}

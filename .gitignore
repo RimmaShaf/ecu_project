@@ -10,6 +10,10 @@
 # MLflow local tracking store and python caches
 mlruns/
 mlartifacts/
+mlflow.db
+
+# trackio local run store
+trackio/
 __pycache__/
 *.pyc
 

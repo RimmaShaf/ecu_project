@@ -1,0 +1,12 @@
+{
+  "input_columns": [
+    "Elev",
+    "SDI",
+    "Asp",
+    "Slope",
+    "AT",
+    "WS"
+  ],
+  "prediction_dtype": "float64",
+  "registered_model_name": null
+}

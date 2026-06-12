@@ -14,11 +14,12 @@ The most common silent failure in student ML projects is a mismatch between trai
 
 ## Deliverables
 
-- [ ] `train_and_export_model()` function implemented with full type hints
-- [ ] `models/bushfire_model.joblib` saved after training
-- [ ] `models/feature_schema.json` saved with the exact ordered feature list
-- [ ] R² and MAE printed to stdout during training
-- [ ] Script runnable as `python src/ml_engine.py` from the project root
+- [x] `train_and_export_model()` function implemented with full type hints
+- [x] `models/bushfire_model.joblib` saved after training
+- [x] `models/feature_schema.json` saved with the exact ordered feature list
+- [x] R² and MAE printed to stdout during training
+- [x] R², MAE, hyperparameters, and feature list logged to **trackio**
+- [x] Script runnable as `python src/ml_engine.py` from the project root
 
 ---
 
@@ -56,11 +57,51 @@ def train_and_export_model(data_filepath: str) -> None:
 1. **Import** `load_and_audit_data` from `src.data_pipeline`. Print the audit dict so training runs are self-documenting.
 2. **Define** `FEATURES` and `TARGET` as module-level constants.
 3. **Export the schema first:** write `FEATURES` to `models/feature_schema.json` using `json.dump`.
-4. **Build** `X = df[FEATURES]` and `y = df[TARGET]`.
-5. **Split** into train/test sets (`test_size=0.2`, `random_state=42`). Include a comment explaining why we split — to evaluate the model on data it has never seen.
-6. **Train** a `RandomForestRegressor(n_estimators=100, random_state=42)`.
-7. **Evaluate:** print `R²` (`r2_score`) and `MAE` (`mean_absolute_error`) on the test set.
-8. **Save** the trained model to `models/bushfire_model.joblib` using `joblib.dump`.
+4. **Start a trackio run:** `trackio.init(project="bushfire-severity", config={...})` — log hyperparameters and the feature list as run config.
+5. **Build** `X = df[FEATURES]` and `y = df[TARGET]`.
+6. **Split** into train/test sets (`test_size=0.2`, `random_state=42`). Include a comment explaining why we split — to evaluate the model on data it has never seen.
+7. **Train** a `RandomForestRegressor(n_estimators=100, random_state=42)`.
+8. **Evaluate:** print `R²` (`r2_score`) and `MAE` (`mean_absolute_error`) on the test set, and `trackio.log({"r2": ..., "mae": ...})`.
+9. **Save** the trained model to `models/bushfire_model.joblib` using `joblib.dump`.
+10. **Finish the run** with `trackio.finish()` so the dashboard closes the experiment cleanly.
+
+## Experiment Tracking (trackio)
+
+We use [trackio](https://github.com/gradio-app/trackio) — a lightweight, local-first
+experiment tracker with a Weights & Biases-compatible API. Why trackio over MLflow:
+
+- No server to run — data is stored locally under `./trackio/` by default.
+- `wandb`-compatible: `trackio.init / log / finish` mirror the W&B SDK.
+- Built-in Gradio dashboard: `trackio show` opens a UI to compare runs.
+
+Minimal usage inside `train_and_export_model`:
+
+```python
+import trackio
+
+run = trackio.init(
+    project="bushfire-severity",
+    name="rf-baseline",
+    config={
+        "model": "RandomForestRegressor",
+        "n_estimators": 100,
+        "random_state": 42,
+        "features": FEATURES,
+        "target": TARGET,
+        "test_size": 0.2,
+    },
+)
+
+# ... after evaluation ...
+trackio.log({"r2": r2, "mae": mae})
+trackio.finish()
+```
+
+To inspect runs:
+
+```bash
+trackio show
+```
 
 ---
 
@@ -95,10 +136,11 @@ Schema saved → models/feature_schema.json
 
 ## Acceptance Criteria
 
-- [ ] Both `models/bushfire_model.joblib` and `models/feature_schema.json` exist after running the script.
-- [ ] `feature_schema.json` is a valid JSON array with the exact feature strings used in training.
-- [ ] R² and MAE are printed (any reasonable values — just verifying the metrics pipeline works).
-- [ ] The script is idempotent — running it twice overwrites cleanly without error.
+- [x] Both `models/bushfire_model.joblib` and `models/feature_schema.json` exist after running the script.
+- [x] `feature_schema.json` is a valid JSON array with the exact feature strings used in training.
+- [x] R² and MAE are printed (any reasonable values — just verifying the metrics pipeline works).
+- [x] The script is idempotent — running it twice overwrites cleanly without error.
+- [x] A trackio run appears under project `bushfire-severity` with logged `r2`, `mae`, and the feature/hyperparameter config.
 
 ---
 
