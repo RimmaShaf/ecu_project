@@ -1,12 +1,22 @@
 {
   "input_columns": [
-    "Elev",
-    "SDI",
-    "Asp",
     "Slope",
-    "AT",
-    "WS"
+    "FP_TSI",
+    "TWI",
+    "DPT",
+    "WS",
+    "WSA",
+    "Fire_Prog",
+    "KBDI",
+    "RH",
+    "Elev",
+    "TPI",
+    "YSLB",
+    "Veg_Com",
+    "Soil",
+    "Asp",
+    "SDI"
   ],
-  "prediction_dtype": "float64",
+  "prediction_dtype": "int64",
   "registered_model_name": null
 }
