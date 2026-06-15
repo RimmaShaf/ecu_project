@@ -17,3 +17,6 @@ trackio/
 __pycache__/
 *.pyc
 
+# OMC local tooling/session state
+.omc/
+

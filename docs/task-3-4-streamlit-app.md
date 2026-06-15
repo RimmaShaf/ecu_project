@@ -54,9 +54,17 @@ def load_data() -> pd.DataFrame:
 **Contents:**
 - App title: `🌲 Wooroloo Bushfire Severity Predictor`
 - Brief paragraph about the 2021 Wooroloo fire (cause, affected area, severity)
-- Plotly Express `scatter_mapbox` of historical data points, color-coded by actual burn severity
-  - Use `px.scatter_mapbox(df, lat="Lat", lon="Lon", color="burn_severity", ...)`
-  - Set `mapbox_style="open-street-map"` (no API key required)
+- Plotly Express `scatter_mapbox` of historical data points, color-coded by burn severity class:
+  ```python
+  # Coordinate columns in the dataset are POINT_X (longitude) and POINT_Y (latitude)
+  # The burn class label column is RF_RBRcat (Unburnt / Low / Moderate / High)
+  px.scatter_mapbox(
+      df, lat="POINT_Y", lon="POINT_X",
+      color="RF_RBRcat",
+      color_discrete_map={"Unburnt": "green", "Low": "yellow", "Moderate": "orange", "High": "red"},
+      mapbox_style="open-street-map",
+  )
+  ```
 
 ---
 
@@ -64,20 +72,39 @@ def load_data() -> pd.DataFrame:
 
 **Purpose:** Allow the user to construct a hypothetical fire environment.
 
-**Controls to build:**
+The trained model uses **16 features** split into two logical groups — environmental (terrain) and meteorological. Organise the sidebar into two `st.sidebar.expander` blocks to keep it scannable.
 
-| Input | Widget | Constraints |
-|-------|--------|-------------|
-| Elevation (m) | `st.slider` | 0 – 1200 |
-| SDI | `st.number_input` | min=0.0, step=0.1 |
-| Aspect (°) | `st.slider` | 0 – 360 |
-| Slope (°) | `st.slider` | 0 – 90 |
-| Temperature (°C) | `st.slider` | -5 – 50 |
-| Wind Speed (km/h) | `st.number_input` | min=0.0, max=200.0 |
+### Environmental inputs (`st.sidebar.expander("🏔️ Terrain & Fuel")`)
+
+All bounds derived from actual dataset min/max:
+
+| Feature | Widget | Min | Max | Step | Notes |
+|---------|--------|-----|-----|------|-------|
+| `Elev` — Elevation (m) | `st.slider` | 10 | 325 | 1 | |
+| `Slope` — Slope (°) | `st.slider` | 0 | 25 | 0.5 | |
+| `Asp_C` — Aspect cosine | `st.slider` | -1.0 | 1.0 | 0.05 | cos(aspect); -1=S, 0=E/W, +1=N |
+| `TPI` — Topo Position Index | `st.slider` | -60 | 46 | 1 | |
+| `TWI` — Topographic Wetness | `st.slider` | -8.0 | 11.0 | 0.5 | |
+| `YSLB` — Years since last burn | `st.slider` | 2 | 65 | 1 | |
+
+### Meteorological inputs (`st.sidebar.expander("🌡️ Weather at Ignition")`)
+
+| Feature | Widget | Min | Max | Step | Notes |
+|---------|--------|-----|-----|------|-------|
+| `AT` — Air Temp (°C) | `st.slider` | 24.0 | 36.0 | 0.5 | |
+| `RH` — Relative Humidity (%) | `st.slider` | 11 | 40 | 1 | |
+| `DPT` — Dew Point Temp (°C) | `st.slider` | 0.0 | 18.0 | 0.5 | |
+| `WBT` — Wet Bulb Temp (°C) | `st.slider` | 14.0 | 24.0 | 0.5 | |
+| `WS` — Wind Speed (km/h) | `st.slider` | 8 | 31 | 1 | |
+| `WSA` — Wind Speed Avg (km/h) | `st.slider` | 9 | 29 | 1 | |
+| `WDC` — Wind Direction cosine | `st.slider` | -1.0 | 1.0 | 0.05 | |
+| `WDAC` — Wind Dir Avg cosine | `st.slider` | -1.0 | 1.0 | 0.05 | |
+| `KBDI` — Keetch-Byram Index | `st.slider` | 157 | 165 | 1 | fire danger index |
+| `SDI` — Severity/Drought Index | `st.slider` | 184 | 193 | 1 | |
 
 **Input validation:**
-- If SDI < 0 → `st.sidebar.error("SDI cannot be negative.")` and `st.stop()`
-- If Wind Speed > 200 → `st.sidebar.error("Wind speed exceeds plausible range.")` and `st.stop()`
+- If `RH < 0` or `RH > 100` → `st.sidebar.error("RH must be 0–100%.")` and `st.stop()`
+- If `Elev < 0` → `st.sidebar.error("Elevation cannot be negative.")` and `st.stop()`
 
 ---
 
@@ -85,49 +112,47 @@ def load_data() -> pd.DataFrame:
 
 **Purpose:** Run inference and communicate risk clearly.
 
-**Implementation:**
-
 ```python
-# Load schema to guarantee correct feature order
+# Load schema to guarantee correct feature order — order matters for the RF
 schema: list[str] = load_schema()
 
-# Build input dict from sidebar values
 user_inputs: dict[str, float] = {
-    "Elevation": elevation,
-    "SDI": sdi,
-    "Aspect": aspect,
-    "Slope": slope,
-    "Temp": temperature,
-    "WindSpeed": wind_speed,
+    "TPI": tpi, "TWI": twi, "Slope": slope, "Asp_C": asp_c,
+    "Elev": elev, "YSLB": yslb,
+    "WS": ws, "WSA": wsa, "WDC": wdc, "WDAC": wdac,
+    "KBDI": kbdi, "AT": at, "DPT": dpt,
+    "RH": rh, "WBT": wbt, "SDI": sdi,
 }
 
-# Assemble vector in schema order — this is the defensive step
+# Assemble vector in schema order — never hardcode the order in app.py
 feature_vector = np.array([[user_inputs[feat] for feat in schema]])
 
-# Predict
 model = load_model()
 prediction: float = model.predict(feature_vector)[0]
 ```
 
 **Output display:**
-- `st.metric("Predicted Burn Severity", f"{prediction:.2f}")`
-- Dynamic risk description text block based on prediction range:
+- `st.metric("Predicted RBR (burn severity)", f"{prediction:.3f}")`
+- Dynamic risk label based on data-driven quantile boundaries (Q1=0.24, Q3=0.48):
 
-| Predicted Value | Risk Label | Description |
-|----------------|------------|-------------|
-| < 0.3 | Low Risk | Conditions unlikely to support severe fire spread |
-| 0.3 – 0.6 | Moderate Risk | Monitor conditions; fire possible under wind changes |
-| > 0.6 | High Risk | Severe fire behaviour likely; extreme caution advised |
+| Predicted RBR | Risk Label | Description |
+|---------------|------------|-------------|
+| < 0.24 | Low / Unburnt | Conditions unlikely to support severe fire spread |
+| 0.24 – 0.48 | Moderate | Monitor conditions; fire possible under wind changes |
+| > 0.48 | High | Severe fire behaviour likely; extreme caution advised |
+
+> **Why these thresholds?** They are the 25th and 75th percentiles of `RBR_F1` in the training data, not arbitrary round numbers. Using data-derived cutoffs avoids misleading the user when near-zero RBR is common in the Unburnt stratum.
 
 ---
 
 ## Acceptance Criteria
 
 - [ ] Adjusting a sidebar slider updates the prediction without a full page reload error.
-- [ ] The Plotly map renders on load.
-- [ ] Invalid input (negative SDI) shows an error and halts execution cleanly via `st.stop()`.
+- [ ] The Plotly map renders on load using `POINT_X`/`POINT_Y` coordinates and `RF_RBRcat` colour.
+- [ ] Invalid input (e.g. negative elevation) shows an error and halts execution cleanly via `st.stop()`.
 - [ ] The feature vector assembly uses `feature_schema.json` order — not a hardcoded list in `app.py`.
 - [ ] No model training code exists anywhere in `app.py`.
+- [ ] Both sidebar expanders are present and labelled (Terrain & Fuel / Weather at Ignition).
 
 ---
 
