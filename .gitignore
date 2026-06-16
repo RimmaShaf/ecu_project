@@ -2,8 +2,11 @@
 
 .DS_Store
 
-/data
 *.csv
+
+# Track the source data folder despite the *.csv rule above
+!data/
+!data/**
 
 *.env
 
